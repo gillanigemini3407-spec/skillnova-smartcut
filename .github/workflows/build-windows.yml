@@ -1,0 +1,119 @@
+name: Build Windows portable
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Download ffmpeg
+        shell: pwsh
+        run: |
+          Invoke-WebRequest -Uri "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip" -OutFile ffmpeg.zip
+          Expand-Archive ffmpeg.zip -DestinationPath ffmpeg-dist
+          $bin = Get-ChildItem ffmpeg-dist -Recurse -Filter ffmpeg.exe | Select-Object -First 1
+          Copy-Item $bin.FullName ffmpeg.exe
+          $probe = Get-ChildItem ffmpeg-dist -Recurse -Filter ffprobe.exe | Select-Object -First 1
+          Copy-Item $probe.FullName ffprobe.exe
+          .\ffmpeg.exe -version | Select-Object -First 1
+      - name: Download Piper runtime (official rhasspy/piper release)
+        shell: pwsh
+        run: |
+          Invoke-WebRequest -Uri "https://github.com/rhasspy/piper/releases/download/2023.11.14-2/piper_windows_amd64.zip" -OutFile piper.zip
+          Expand-Archive piper.zip -DestinationPath piper-dist
+          $exe = Get-ChildItem piper-dist -Recurse -Filter piper.exe | Select-Object -First 1
+          New-Item -ItemType Directory -Force piper | Out-Null
+          Copy-Item -Recurse "$($exe.DirectoryName)/*" piper/
+          if (-not (Test-Path piper/piper.exe)) { throw "piper.exe missing after extract" }
+      - name: Download category voice models (rhasspy/piper-voices, pinned v1.0.0)
+        shell: pwsh
+        run: |
+          # Voices are fetched at build time (like the Whisper model):
+          # en_US-ryan-high.onnx alone is 120 MB, over GitHub's 100 MB
+          # per-file repo limit, so models do not live in git.
+          New-Item -ItemType Directory -Force voices | Out-Null
+          $base = "https://huggingface.co/rhasspy/piper-voices/resolve/v1.0.0/en"
+          $models = @(
+            "en_US/amy/medium/en_US-amy-medium",
+            "en_GB/alan/medium/en_GB-alan-medium",
+            "en_GB/jenny_dioco/medium/en_GB-jenny_dioco-medium",
+            "en_US/bryce/medium/en_US-bryce-medium",
+            "en_US/ryan/high/en_US-ryan-high",
+            "en_US/lessac/medium/en_US-lessac-medium"
+          )
+          foreach ($m in $models) {
+            $name = Split-Path $m -Leaf
+            Invoke-WebRequest -Uri "$base/$m.onnx" -OutFile "voices/$name.onnx"
+            Invoke-WebRequest -Uri "$base/$m.onnx.json" -OutFile "voices/$name.onnx.json"
+          }
+          Get-ChildItem voices | Select-Object Name, Length
+      - name: Generate music beds + SFX (synthesized, not stored in git)
+        shell: pwsh
+        run: |
+          pip install numpy
+          python music/generate_music.py
+          foreach ($wav in Get-ChildItem music/*.wav) {
+            $ogg = [IO.Path]::ChangeExtension($wav.FullName, ".ogg")
+            .\ffmpeg.exe -y -v error -i $wav.FullName -c:a libvorbis -q:a 5 $ogg
+            Remove-Item $wav.FullName
+          }
+          Get-ChildItem music, sfx | Select-Object Name, Length
+      - name: Windows checks
+        run: python verify_windows.py
+      - name: Install PyInstaller
+        run: pip install pyinstaller yt-dlp faster-whisper huggingface_hub
+      - name: Download bundled Whisper tiny model
+        shell: pwsh
+        run: |
+          python -c "from huggingface_hub import snapshot_download; snapshot_download('Systran/faster-whisper-tiny', local_dir='models/whisper-tiny')"
+          Get-ChildItem models/whisper-tiny | Select-Object Name, Length
+      - name: Build exe
+        run: pyinstaller --noconfirm --onedir --collect-all yt_dlp --collect-all faster_whisper --collect-all ctranslate2 --name SkillNova-SmartCut launcher.py
+      - name: Assemble portable folder
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force portable/SkillNova-SmartCut | Out-Null
+          Copy-Item -Recurse dist/SkillNova-SmartCut/* portable/SkillNova-SmartCut/
+          Copy-Item index.html, README.md, ffmpeg.exe, ffprobe.exe portable/SkillNova-SmartCut/
+          Copy-Item -Recurse models portable/SkillNova-SmartCut/models
+          Copy-Item -Recurse music portable/SkillNova-SmartCut/music
+          Copy-Item -Recurse sfx portable/SkillNova-SmartCut/sfx
+          Copy-Item -Recurse voices portable/SkillNova-SmartCut/voices
+          Copy-Item -Recurse piper portable/SkillNova-SmartCut/piper
+          New-Item -ItemType Directory -Force portable/SkillNova-SmartCut/Reactions | Out-Null
+          Copy-Item reactions/README.md portable/SkillNova-SmartCut/Reactions/
+          Copy-Item -Recurse reactions/funny, reactions/surprise, reactions/horror, reactions/animal, reactions/human portable/SkillNova-SmartCut/Reactions/
+          Compress-Archive -Path portable/SkillNova-SmartCut -DestinationPath SkillNova-SmartCut-v1.2-portable-windows.zip
+      - name: Smoke test extracted package
+        shell: pwsh
+        env:
+          SMARTCUT_NO_BROWSER: "1"
+        run: |
+          Expand-Archive SkillNova-SmartCut-v1.2-portable-windows.zip -DestinationPath smoke
+          $exe = "smoke/SkillNova-SmartCut/SkillNova-SmartCut.exe"
+          foreach ($f in @($exe, "smoke/SkillNova-SmartCut/ffmpeg.exe", "smoke/SkillNova-SmartCut/ffprobe.exe", "smoke/SkillNova-SmartCut/index.html", "smoke/SkillNova-SmartCut/models/whisper-tiny/model.bin", "smoke/SkillNova-SmartCut/piper/piper.exe", "smoke/SkillNova-SmartCut/voices/en_US-amy-medium.onnx", "smoke/SkillNova-SmartCut/voices/en_US-ryan-high.onnx", "smoke/SkillNova-SmartCut/music/cinematic-story.ogg", "smoke/SkillNova-SmartCut/sfx/whoosh.wav")) {
+            if (-not (Test-Path $f)) { throw "missing in package: $f" }
+          }
+          $p = Start-Process $exe -PassThru
+          $ok = $false
+          foreach ($i in 1..30) {
+            try {
+              $r = Invoke-WebRequest http://127.0.0.1:8100/ -TimeoutSec 2
+              if ($r.StatusCode -eq 200) { $ok = $true; break }
+            } catch { Start-Sleep -Seconds 1 }
+          }
+          Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
+          if (-not $ok) { throw "exe smoke test failed" }
+          Write-Host "exe smoke test OK"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SkillNova-SmartCut-v1.2-portable-windows
+          path: SkillNova-SmartCut-v1.2-portable-windows.zip
+          retention-days: 90
