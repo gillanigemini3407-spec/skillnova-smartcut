@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SkillNova SmartCut</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, "Segoe UI", sans-serif; background:#0b0e14; color:#f4f4f5; }
+  .wrap { max-width: 760px; margin: 0 auto; padding: 20px; }
+  .card { background:#121826; border:1px solid #26304a; border-radius:18px; padding:20px; }
+  h1 { font-size:22px; margin:0 0 4px; }
+  .gold { color:#f59e0b; }
+  .sub { font-size:13px; color:#a1a1aa; }
+  label { display:block; font-size:13px; font-weight:700; margin-top:16px; }
+  input[type="text"], input[type="number"], select { width:100%; margin-top:6px; padding:10px 12px;
+    border-radius:10px; border:1px solid #26304a; background:#0b0e14; color:#f4f4f5; font-size:14px; }
+  button { margin-top:20px; width:100%; padding:12px; border:none; border-radius:12px;
+    background:#f59e0b; color:#111827; font-size:15px; font-weight:800; cursor:pointer; }
+  button:disabled { opacity:.5; }
+  .status { margin-top:14px; font-size:13px; white-space:pre-wrap; color:#d4d4d8; }
+  .err { color:#f87171; } .ok { color:#4ade80; }
+  .foot { margin-top:16px; text-align:center; font-size:12px; color:#a1a1aa; }
+  .foot b { color:#f59e0b; }
+</style>
+</head>
+<body>
+<div class="wrap"><div class="card">
+  <h1>SkillNova <span class="gold">SmartCut</span></h1>
+  <div class="sub">Long video in. Shorter edited video out — story kept, dead parts cut, value layers added.</div>
+
+  <label>Video path (Windows: right-click the file, Copy as path, paste here)</label>
+  <input type="text" id="video" placeholder="C:\Users\You\Videos\long-video.mp4">
+
+  <label>Target length in seconds (optional)</label>
+  <input type="number" id="target" placeholder="e.g. 120">
+
+  <label>Or load from link (your own / permissioned video)</label>
+  <input type="text" id="linkurl" placeholder="YouTube / TikTok link">
+  <label>Link download quality</label>
+  <select id="linkquality">
+    <option value="720" selected>720p</option>
+    <option value="1080">1080p</option>
+    <option value="1440">2K</option>
+    <option value="2160">4K</option>
+  </select>
+  <button id="linkload" style="background:#26304a;color:#f4f4f5">Load from link</button>
+
+  <label>Output quality (default 720p)</label>
+  <select id="quality">
+    <option value="720" selected>720p</option>
+    <option value="1080">1080p</option>
+    <option value="1440">2K</option>
+    <option value="2160">4K</option>
+  </select>
+
+  <label>Output format</label>
+  <select id="format">
+    <option value="landscape" selected>Landscape 16:9 (YouTube)</option>
+    <option value="vertical">Vertical 9:16 (Shorts / Reels / TikTok)</option>
+    <option value="square">Square 1:1</option>
+    <option value="source">Keep source size</option>
+  </select>
+
+  <label>Cutting strength</label>
+  <select id="agg">
+    <option value="low">Low — gentle</option>
+    <option value="medium" selected>Medium — balanced</option>
+    <option value="high">High — tight</option>
+  </select>
+
+  <label>Rights basis (required honesty check)</label>
+  <select id="rights">
+    <option value="own">My own footage</option>
+    <option value="permission">I have permission</option>
+    <option value="licence">Licensed</option>
+    <option value="public-domain">Public domain</option>
+    <option value="commentary-review">Commentary / review use</option>
+    <option value="unknown">Not sure (risk stays high)</option>
+  </select>
+
+  <label><input type="checkbox" id="captions" checked> Captions ON</label>
+  <button id="capbtn" style="background:#26304a;color:#f4f4f5">Caption settings</button>
+  <div id="cappanel" style="display:none">
+    <label>Caption preset</label>
+    <select id="cappreset">
+      <option value="strong" selected>Strong Default</option>
+      <option value="yellow">Yellow Pop</option>
+      <option value="clean">Clean White</option>
+      <option value="neon">Neon</option>
+    </select>
+    <label>Caption color</label>
+    <select id="capcolor">
+      <option value="white" selected>White</option>
+      <option value="yellow">Yellow</option>
+      <option value="green">Green</option>
+      <option value="cyan">Cyan</option>
+      <option value="orange">Orange</option>
+    </select>
+    <label>Caption size</label>
+    <select id="capsize">
+      <option value="24">Small</option>
+      <option value="30" selected>Medium</option>
+      <option value="38">Large</option>
+    </select>
+    <label>Caption position</label>
+    <select id="cappos">
+      <option value="bottom" selected>Bottom</option>
+      <option value="top">Top</option>
+      <option value="center">Center</option>
+    </select>
+    <label>Caption font</label>
+    <select id="capfont">
+      <option value="bold" selected>Bold</option>
+      <option value="regular">Regular</option>
+    </select>
+    <label><input type="checkbox" id="capbox" checked> Caption background box</label>
+  </div>
+  <label><input type="checkbox" id="commentary" checked> Commentary ON</label>
+
+  <label>Commentary mode</label>
+  <select id="cmode">
+    <option value="full" selected>Full video commentary</option>
+    <option value="highlights">Only high-moment parts</option>
+  </select>
+
+  <label>Commentary language</label>
+  <select id="lang">
+    <option value="en" selected>English</option>
+    <option value="ur">Urdu (Roman)</option>
+    <option value="hi">Hindi (Roman)</option>
+    <option value="es">Spanish</option>
+    <option value="de">German</option>
+    <option value="nl">Dutch</option>
+    <option value="fr">French</option>
+  </select>
+
+  <label><input type="checkbox" id="pipon"> Picture overlay ON (character / my picture)</label>
+  <label>Picture path</label>
+  <input type="text" id="pipimage" placeholder="Optional — picture file">
+  <label>Picture size</label>
+  <select id="pipsize">
+    <option value="15">Small 15%</option>
+    <option value="25" selected>Medium 25%</option>
+    <option value="40">Large 40%</option>
+  </select>
+  <label>Picture position</label>
+  <select id="pippos">
+    <option value="bottom-right" selected>Bottom right</option>
+    <option value="top-right">Top right</option>
+    <option value="bottom-left">Bottom left</option>
+    <option value="top-left">Top left</option>
+    <option value="center">Center</option>
+  </select>
+
+  <label><input type="checkbox" id="reacton"> Reaction clips ON</label>
+  <label>Reaction category</label>
+  <select id="reactcat">
+    <option value="funny" selected>Funny</option>
+    <option value="horror">Horror</option>
+    <option value="surprise">Surprise</option>
+    <option value="animal">Animal</option>
+    <option value="human">Human</option>
+  </select>
+  <label>Reaction library folder (your clips, by category folder)</label>
+  <input type="text" id="reactlib" placeholder="Optional — default Reactions folder">
+  <label>Reaction size (default 28%)</label>
+  <select id="reactsize">
+    <option value="20">Small 20%</option>
+    <option value="28" selected>Default 28%</option>
+    <option value="40">Large 40%</option>
+  </select>
+  <label>Reaction position (default bottom right)</label>
+  <select id="reactpos">
+    <option value="bottom-right" selected>Bottom right</option>
+    <option value="top-right">Top right</option>
+    <option value="bottom-left">Bottom left</option>
+    <option value="top-left">Top left</option>
+    <option value="center">Center</option>
+  </select>
+
+  <label>My templates</label>
+  <input type="text" id="tplname" placeholder="Template name">
+  <button id="tplsave" style="background:#26304a;color:#f4f4f5">Save template</button>
+  <select id="tpllist"></select>
+  <button id="tplload" style="background:#26304a;color:#f4f4f5">Load template</button>
+
+  <label><input type="checkbox" id="visvar"> Visual variation (subtle pixel shift, quality kept)</label>
+  <div id="sysline" style="font-size:13px;color:#9fb0d0"></div>
+
+  <label><input type="checkbox" id="muteorig"> Mute original voiceover (use my voice)</label>
+  <label><input type="checkbox" id="musicon" checked> Background music ON (built-in, by category)</label>
+  <label><input type="checkbox" id="sfxon" checked> Transition sound effects ON (soft whoosh)</label>
+
+  <label>Content category (voice + music style)</label>
+  <select id="cat">
+    <option value="cinematic-story" selected>Cinematic story — warm female storyteller</option>
+    <option value="documentary">Documentary — deep male narrator</option>
+    <option value="calm">Calm — soft female narrator</option>
+    <option value="tense">Tense / thriller — serious male voice</option>
+    <option value="happy-energetic">Happy / energetic — lively male presenter</option>
+    <option value="sad-emotional">Sad / emotional — soft female voice</option>
+  </select>
+  <label><input type="checkbox" id="highlight" checked> Also make highlight reel</label>
+
+  <label>Transcript SRT path (optional, improves scoring + captions)</label>
+  <input type="text" id="transcript" placeholder="Optional">
+
+  <label>Voiceover (TTS)</label>
+  <select id="tts">
+    <option value="none" selected>No TTS — cards + script only</option>
+    <option value="system">Human voice (built-in, matched to category)</option>
+    <option value="clone">Clone voice from my sample</option>
+    <option value="recording">My recorded voice file</option>
+  </select>
+
+  <label>Voice style (fallback only)</label>
+  <select id="vstyle">
+    <option value="female-clear" selected>Female Clear</option>
+    <option value="female-warm">Female Warm</option>
+    <option value="male-narrator">Male Narrator</option>
+    <option value="male-energetic">Male Energetic</option>
+  </select>
+
+  <label>Clone voice sample path (clean 10-30s, only your own/permissioned voice)</label>
+  <input type="text" id="clonesample" placeholder="Optional — sample voice file">
+  <label><input type="checkbox" id="cloneconsent"> This sample is my own voice or I have permission</label>
+
+  <label>Your commentary voice file (optional)</label>
+  <input type="text" id="voice" placeholder="Optional — your recorded voice">
+
+  <label>Source credit (optional)</label>
+  <input type="text" id="credit" placeholder="Optional">
+
+  <label>Your own background music file (optional — blank uses built-in category music)</label>
+  <input type="text" id="music" placeholder="Optional">
+
+  <label>Bulk mode — many links / paths, one per line (same template applies)</label>
+  <textarea id="bulkitems" rows="4" style="width:100%" placeholder="One link or video path per line. Add | TemplateName for a per-video template"></textarea>
+  <button id="bulkbuild" style="background:#26304a;color:#f4f4f5">Build bulk</button>
+
+  <button id="preview" style="background:#26304a;color:#f4f4f5">Preview plan first</button>
+  <button id="build">Build shorter video</button>
+  <div class="status" id="status"></div>
+  <div class="foot">Editing does not remove copyright. Use videos you may use.<br><b>Powered by Hussain Gillani</b></div>
+</div></div>
+<script>
+const $ = (s) => document.querySelector(s);
+async function api(path, method, body) {
+  const r = await fetch(path, { method: method || "GET",
+    headers: { "Content-Type": "application/json" },
+    body: body ? JSON.stringify(body) : undefined });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.error || ("HTTP " + r.status));
+  return d;
+}
+const FIELDS = ["format","quality","target","agg","rights","transcript","credit","linkquality","captions","cappreset","capcolor","capsize","cappos","capfont","capbox","commentary","cmode","lang","tts","vstyle","clonesample","cloneconsent","voice","muteorig","visvar","pipon","pipimage","pipsize","pippos","reacton","reactcat","reactlib","reactsize","reactpos","music","musicon","cat","sfxon","highlight"];
+async function tplRefresh() {
+  const r = await fetch("/api/templates"); const j = await r.json();
+  $("#tpllist").innerHTML = (j.templates || []).map(n => `<option>${n}</option>`).join("");
+}
+$("#tplsave").onclick = async () => {
+  const name = $("#tplname").value.trim(); if (!name) return;
+  const data = {};
+  FIELDS.forEach(id => { const el = $("#"+id); if (el) data[id] = el.type === "checkbox" ? el.checked : el.value; });
+  await fetch("/api/template", { method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify({ name, settings: data }) });
+  tplRefresh();
+};
+fetch("/api/system").then(r => r.json()).then(s => {
+  $("#sysline").textContent = "System check: " + s.cpu_cores + " cores, encode preset " + s.encode_preset + " (auto).";
+}).catch(() => {});
+$("#tplload").onclick = async () => {
+  const r = await fetch("/api/template?name=" + encodeURIComponent($("#tpllist").value));
+  const j = await r.json(); const data = j.settings; if (!data) return;
+  FIELDS.forEach(id => { const el = $("#"+id); if (el && id in data) { if (el.type === "checkbox") el.checked = data[id]; else el.value = data[id]; } });
+};
+tplRefresh();
+$("#bulkbuild").onclick = async () => {
+  const items = $("#bulkitems").value.split("\n").map(s => s.trim()).filter(Boolean);
+  if (!items.length) return;
+  const payload = { items, link_quality: $("#linkquality").value,
+    target_seconds: $("#target").value ? Number($("#target").value) : null,
+    aggressiveness: $("#agg").value, rights_basis: $("#rights").value,
+    output_format: $("#format").value, quality: $("#quality").value,
+    visual_variation: $("#visvar").checked,
+    captions: $("#captions").checked,
+    caption_style: { preset: $("#cappreset").value, color: $("#capcolor").value, size: Number($("#capsize").value), position: $("#cappos").value, font: $("#capfont").value, box: $("#capbox").checked },
+    tts_engine: ["system","clone"].includes($("#tts").value) ? $("#tts").value : "none",
+    voice_style: $("#vstyle").value,
+    voice_gender: $("#vstyle").value.startsWith("male") ? "male" : "female",
+    clone_sample_path: $("#clonesample").value, clone_consent: $("#cloneconsent").checked,
+    commentary: $("#commentary").checked, commentary_mode: $("#cmode").value,
+    language: $("#lang").value, mute_original: $("#muteorig").checked,
+    pip_on: $("#pipon").checked, pip_image_path: $("#pipimage").value,
+    pip_size: Number($("#pipsize").value), pip_position: $("#pippos").value,
+    reaction_on: $("#reacton").checked, reaction_category: $("#reactcat").value,
+    reaction_library_path: $("#reactlib").value,
+    reaction_size: Number($("#reactsize").value), reaction_position: $("#reactpos").value,
+    music_on: $("#musicon").checked, category: $("#cat").value,
+    sfx_on: $("#sfxon").checked, highlight: $("#highlight").checked,
+    music_path: $("#music").value,
+    commentary_audio_path: $("#voice").value,
+    transcript_path: $("#transcript").value,
+    source_credit: $("#credit").value };
+  const r = await fetch("/api/bulk", { method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify(payload) });
+  const j = await r.json();
+  $("#status").textContent = j.ok ? ("Bulk started: " + j.count + " items. Watch status...") : (j.error || "Bulk failed.");
+};
+$("#linkload").onclick = async () => {
+  const r = await fetch("/api/download", { method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify({ url: $("#linkurl").value, quality: $("#linkquality").value }) });
+  const j = await r.json();
+  if (j.path) { $("#video").value = j.path; $("#status").textContent = "Loaded: " + j.path; }
+  else { $("#status").textContent = j.error || "Download failed."; }
+};
+$("#capbtn").onclick = () => {
+  const p = $("#cappanel");
+  p.style.display = p.style.display === "none" ? "block" : "none";
+};
+$("#preview").onclick = async () => {
+  const st = $("#status");
+  st.className = "status"; st.textContent = "Analyzing transcript / frames...";
+  try {
+    const p = await api("/api/plan", "POST", {
+      video_path: $("#video").value,
+      target_seconds: $("#target").value,
+      aggressiveness: $("#agg").value,
+      transcript_path: $("#transcript").value });
+    st.textContent = "Preview plan\n" +
+      "Speech: " + (p.has_speech ? "yes" : "no (visual frames used)") +
+      " | Transcript: " + p.transcript_source + " (" + p.transcript_cues + " cues)\n" +
+      "Cuts planned: " + p.cuts_planned + " | Tool suggested length: " + p.suggested_duration + "s (write your own target above to override)\n" +
+      "High moments: " + p.high_moments.map(h => h.start + "-" + h.end + "s").join(", ") + "\n" +
+      "Happy with this plan? Press Build.";
+  } catch (e) {
+    st.className = "status err"; st.textContent = "Preview failed: " + e.message;
+  }
+};
+$("#build").onclick = async () => {
+  const st = $("#status");
+  st.className = "status"; st.textContent = "Building... long videos take a few minutes.";
+  $("#build").disabled = true;
+  try {
+    await api("/api/build", "POST", {
+      video_path: $("#video").value,
+      output_format: $("#format").value,
+      captions: $("#captions").checked,
+      caption_style: { preset: $("#cappreset").value,
+        color: $("#capcolor").value, size: Number($("#capsize").value),
+        position: $("#cappos").value, font: $("#capfont").value,
+        box: $("#capbox").checked },
+      tts_engine: ["system", "clone"].includes($("#tts").value) ? $("#tts").value : "none",
+      voice_style: $("#vstyle").value,
+      voice_gender: $("#vstyle").value.startsWith("male") ? "male" : "female",
+      clone_sample_path: $("#clonesample").value,
+      clone_consent: $("#cloneconsent").checked,
+      pip_on: $("#pipon").checked,
+      pip_image_path: $("#pipimage").value,
+      pip_size: Number($("#pipsize").value),
+      pip_position: $("#pippos").value,
+      reaction_on: $("#reacton").checked,
+      reaction_category: $("#reactcat").value,
+      reaction_library_path: $("#reactlib").value,
+      reaction_size: Number($("#reactsize").value),
+      reaction_position: $("#reactpos").value,
+      quality: $("#quality").value,
+      visual_variation: $("#visvar").checked,
+      commentary: $("#commentary").checked,
+      commentary_mode: $("#cmode").value,
+      language: $("#lang").value,
+      mute_original: $("#muteorig").checked,
+      music_on: $("#musicon").checked,
+      category: $("#cat").value,
+      sfx_on: $("#sfxon").checked,
+      highlight: $("#highlight").checked,
+      music_path: $("#music").value,
+      target_seconds: $("#target").value,
+      aggressiveness: $("#agg").value,
+      rights_basis: $("#rights").value,
+      transcript_path: $("#transcript").value,
+      commentary_audio_path: $("#voice").value,
+      source_credit: $("#credit").value });
+    const poll = setInterval(async () => {
+      const s = await api("/api/status");
+      if (s.busy) return;
+      clearInterval(poll);
+      $("#build").disabled = false;
+      if (s.error) { st.className = "status err"; st.textContent = "Failed: " + s.error; return; }
+      const r = s.result;
+      st.className = "status ok";
+      st.textContent = "Done. " + r.input_duration + "s -> " + r.output_duration + "s\n" +
+        "Output: " + r.output + "\nEDL: " + r.edl + "\nCommentary script: " + r.commentary_script;
+    }, 1500);
+  } catch (e) {
+    $("#build").disabled = false;
+    st.className = "status err"; st.textContent = "Failed: " + e.message;
+  }
+};
+</script>
+</body>
+</html>

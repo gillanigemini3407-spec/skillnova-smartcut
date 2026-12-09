@@ -1,0 +1,20 @@
+# Voice models are fetched at build time (over GitHub's 100 MB file limit)
+voices/*.onnx
+voices/*.onnx.json
+# Music beds + SFX are synthesized at build time by music/generate_music.py
+music/*.ogg
+music/*.wav
+sfx/*.wav
+__pycache__/
+*.pyc
+dist/
+build/
+portable/
+models/
+piper/
+ffmpeg.exe
+ffprobe.exe
+SmartCut-Output/
+demo-real/
+tts-venv/
+extended_tests.py
