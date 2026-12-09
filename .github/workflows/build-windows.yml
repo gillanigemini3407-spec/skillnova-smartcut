@@ -57,7 +57,7 @@ jobs:
       - name: Generate music beds + SFX (synthesized, not stored in git)
         shell: pwsh
         run: |
-          pip install numpy
+          pip install numpy pillow
           python music/generate_music.py
           foreach ($wav in Get-ChildItem music/*.wav) {
             $ogg = [IO.Path]::ChangeExtension($wav.FullName, ".ogg")
@@ -68,7 +68,7 @@ jobs:
       - name: Windows checks
         run: python verify_windows.py
       - name: Install PyInstaller
-        run: pip install pyinstaller yt-dlp faster-whisper huggingface_hub
+        run: pip install pyinstaller yt-dlp faster-whisper huggingface_hub pillow
       - name: Download bundled Whisper tiny model
         shell: pwsh
         run: |
